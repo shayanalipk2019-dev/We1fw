@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DARKZ Scripts | UI Builder</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root { --bg: #050505; --panel: #0a0a0c; --card: #111113; --border: #1d1d21; --accent: #6d28d9; --text: #ffffff; --subtext: #94a3b8; }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; transition: all 0.2s ease; }
+        body { margin: 0; background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+
+        /* SIDEBAR NAVIGATION */
+        .sidebar { width: 260px; background: var(--panel); border-right: 1px solid var(--border); padding: 25px 15px; display: flex; flex-direction: column; gap: 8px; }
+        .brand { font-size: 22px; font-weight: 900; color: #fff; display: flex; align-items: center; gap: 10px; margin-bottom: 30px; padding: 0 10px; }
+        .brand span { color: var(--accent); }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; cursor: pointer; color: var(--subtext); font-size: 14px; font-weight: 500; }
+        .nav-item:hover { background: #16161a; color: #fff; }
+        .nav-item.active { background: #16161a; color: #fff; border: 1px solid #2d2d35; }
+
+        /* MAIN CONTENT AREA */
+        .main { flex: 1; display: flex; flex-direction: column; overflow-y: auto; }
+        .header { height: 80px; padding: 0 40px; display: flex; align-items: center; justify-content: space-between; }
+        .screen { display: none; padding: 0 40px 40px 40px; }
+        .screen.active { display: block; }
+
+        /* BUILDER LAYOUT MATCHING SCREENSHOTS */
+        .builder-grid { display: grid; grid-template-columns: 340px 1fr; gap: 24px; align-items: start; }
+        .config-stack { display: flex; flex-direction: column; gap: 20px; }
+        .glass-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+        .card-label { font-size: 11px; font-weight: 800; color: var(--subtext); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
+        
+        /* INPUTS & CONTROLS */
+        .input-dark { width: 100%; background: #08080a; border: 1px solid var(--border); border-radius: 10px; padding: 12px; color: #fff; font-size: 14px; outline: none; margin-bottom: 15px; }
+        .input-dark:focus { border-color: var(--accent); }
+        .btn-purple { background: var(--accent); color: #fff; border: none; border-radius: 10px; padding: 12px 24px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        .btn-purple:hover { filter: brightness(1.2); box-shadow: 0 0 15px rgba(109, 40, 217, 0.4); }
+
+        /* PREVIEW CANVAS */
+        .preview-window { background: #08080a; border: 1px solid var(--border); border-radius: 12px; min-height: 500px; padding: 25px; position: relative; }
+        .window-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 1px solid var(--border); padding-bottom: 15px; }
+        .window-controls { display: flex; gap: 8px; }
+        .dot { width: 12px; height: 12px; border-radius: 50%; }
+        
+        /* DYNAMIC ELEMENTS */
+        .element-row { background: #111113; border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 12px; cursor: pointer; position: relative; }
+        .element-row:hover { border-color: var(--accent); background: #141417; }
+        .element-info { display: flex; flex-direction: column; gap: 4px; }
+        .element-title { font-weight: 600; font-size: 15px; }
+        .element-desc { font-size: 12px; color: var(--subtext); }
+
+        /* TAB CONTROLS SIDEBAR */
+        .tab-item-box { background: #08080a; border: 1px solid var(--border); border-radius: 12px; padding: 15px; margin-top: 10px; }
+        .icon-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+        .icon-btn { background: #111113; border: 1px solid var(--border); padding: 8px; border-radius: 8px; cursor: pointer; display: flex; justify-content: center; }
+        .icon-btn:hover { border-color: var(--accent); }
+
+        /* HELP MENU MODAL */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(4px); }
+        .help-menu { width: 400px; background: var(--card); border: 1px solid var(--accent); border-radius: 20px; padding: 30px; }
+        .help-btn { width: 100%; padding: 14px; background: #16161a; border: 1px solid var(--border); color: #fff; border-radius: 12px; margin-bottom: 10px; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 12px; }
+        .help-btn:hover { border-color: var(--accent); background: #1d1d25; }
+
+        /* DASHBOARD STATS */
+        .stats-container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+        .stat-box { background: var(--card); padding: 30px; border-radius: 16px; border: 1px solid var(--border); text-align: center; }
+        .stat-box h1 { font-size: 48px; margin: 10px 0; color: var(--accent); }
+
+        /* HIDDEN ELEMENTS */
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="brand">DARKZ <span>Scripts</span></div>
+        <div class="nav-item active" onclick="showScreen('dashboard')"><i data-lucide="layout-grid"></i> Dashboard</div>
+        <div class="nav-item" onclick="showScreen('builder')"><i data-lucide="layers"></i> UI Builder</div>
+        <div class="nav-item" onclick="showScreen('loadstring')"><i data-lucide="link"></i> Loadstring Gen</div>
+        <div class="nav-item" onclick="showScreen('obfuscator')"><i data-lucide="shield-check"></i> Obfuscator</div>
+        
+        <div style="margin-top: auto; padding: 10px; border-top: 1px solid var(--border);">
+            <div style="display:flex; align-items:center; gap:10px; font-size:12px;">
+                <div style="width:10px; height:10px; background:#10b981; border-radius:50%;"></div> ONLINE
+            </div>
+        </div>
+    </div>
+
+    <div class="main">
+        <div class="header">
+            <h2 id="page-title">Dashboard</h2>
+            <button class="btn-purple" onclick="exportLua()"><i data-lucide="code-2"></i> Export Code</button>
+        </div>
+
+        <div id="screen-dashboard" class="screen active">
+            <h3>Welcome back, Developer</h3>
+            <div class="stats-container">
+                <div class="stat-box">
+                    <p>Total Scripts Created</p>
+                    <h1 id="stat-scripts">0</h1>
+                </div>
+                <div class="stat-box">
+                    <p>Loadstrings Generated</p>
+                    <h1 id="stat-ls">0</h1>
+                </div>
+            </div>
+        </div>
+
+        <div id="screen-builder" class="screen">
+            <div class="builder-grid">
+                <div class="config-stack">
+                    <div class="glass-card">
+                        <div class="card-label"><i data-lucide="settings" size="14"></i> Window Config</div>
+                        <input type="text" id="cfg-title" class="input-dark" value="My Script Hub" oninput="liveUpdate()">
+                        <div style="display:flex; align-items:center; gap:10px; font-size:13px; color:var(--subtext);">
+                            <select class="input-dark" style="margin:0; width:120px;"><option>Dark T</option></select>
+                            <input type="checkbox" checked> Transparent
+                        </div>
+                    </div>
+
+                    <div class="glass-card">
+                        <div class="card-label" style="justify-content:space-between;">
+                            <span><i data-lucide="folder-plus" size="14"></i> Tabs & Elements</span>
+                            <button onclick="addNewTab()" style="background:var(--accent); border:none; color:#fff; border-radius:6px; cursor:pointer;">+</button>
+                        </div>
+                        <div id="sidebar-tab-list">
+                            </div>
+                        <button class="btn-purple" style="width:100%; margin-top:20px; background:#10b981;" onclick="toggleHelp()">
+                            <i data-lucide="help-circle"></i> Help Menu
+                        </button>
+                    </div>
+                </div>
+
+                <div class="preview-window">
+                    <div class="window-top">
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            <i data-lucide="home" size="18"></i> <span id="preview-tab-name">New Tab</span>
+                        </div>
+                        <div class="window-controls">
+                            <div class="dot" style="background:#ff5f56"></div>
+                            <div class="dot" style="background:#ffbd2e"></div>
+                            <div class="dot" style="background:#27c93f"></div>
+                        </div>
+                    </div>
+                    <div id="canvas-elements">
+                        </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="screen-loadstring" class="screen">
+            <div class="glass-card" style="max-width:600px; margin:0 auto;">
+                <h3>Loadstring Generator</h3>
+                <input type="text" id="ls-raw" class="input-dark" placeholder="Paste Pastebin.com Raw Link here...">
+                <button class="btn-purple" style="width:100%" onclick="generateLS()">Generate</button>
+                <textarea id="ls-output" class="input-dark" style="margin-top:20px; height:120px; resize:none;" readonly></textarea>
+            </div>
+        </div>
+    </div>
+
+    <div id="edit-modal" class="modal-overlay">
+        <div class="help-menu">
+            <h3 id="edit-header">Edit Element</h3>
+            <label class="card-label">Title</label>
+            <input type="text" id="edit-title" class="input-dark">
+            
+            <div id="extra-fields"></div>
+
+            <label class="card-label">Code / Function</label>
+            <textarea id="edit-code" class="input-dark" style="height:100px;"></textarea>
+            
+            <div style="display:flex; gap:10px;">
+                <button class="btn-purple" style="flex:1" onclick="saveEdit()">Save Changes</button>
+                <button class="btn-purple" style="flex:1; background:#ef4444;" onclick="closeModals()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="help-overlay" class="modal-overlay">
+        <div class="help-menu">
+            <h3>Quick Scripts</h3>
+            <button class="help-btn" onclick="copyHelp('afk')"><i data-lucide="zap"></i> Anti-AFK Script</button>
+            <button class="help-btn" onclick="copyHelp('iy')"><i data-lucide="terminal"></i> Infinite Yield</button>
+            <button class="help-btn" onclick="copyHelp('esp')"><i data-lucide="eye"></i> ESP Players</button>
+            <button class="help-btn" onclick="copyHelp('fly')"><i data-lucide="wind"></i> Fly Script</button>
+            <button class="help-btn" onclick="copyHelp('hop')"><i data-lucide="refresh-cw"></i> Server Hop</button>
+            <button class="btn-purple" style="width:100%; margin-top:10px;" onclick="closeModals()">Close</button>
+        </div>
+    </div>
+
+    <script>
+        let DATA = { scripts: 0, ls: 0, tabs: [] };
+        let activeTabIdx = null;
+        let activeElIdx = null;
+
+        function showScreen(name) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(`screen-${name}`).classList.add('active');
+            document.getElementById('page-title').innerText = name.charAt(0).toUpperCase() + name.slice(1);
+            event.currentTarget.classList.add('active');
+        }
+
+        function addNewTab() {
+            const name = prompt("Tab Name:", "Main");
+            if(name) {
+                DATA.tabs.push({ title: name, icon: "home", elements: [] });
+                activeTabIdx = DATA.tabs.length - 1;
+                render();
+            }
+        }
+
+        function addEl(type) {
+            DATA.tabs[activeTabIdx].elements.push({ 
+                type, 
+                title: type, 
+                desc: "Description here", 
+                code: 'print("Executed")',
+                val1: type === "Slider" ? "1" : "Option 1",
+                val2: type === "Slider" ? "200" : "Option 2"
+            });
+            render();
+        }
+
+        function render() {
+            const sidebarList = document.getElementById('sidebar-tab-list');
+            const canvas = document.getElementById('canvas-elements');
+            sidebarList.innerHTML = "";
+            canvas.innerHTML = "";
+
+            DATA.tabs.forEach((tab, i) => {
+                sidebarList.innerHTML += `
+                    <div class="tab-item-box">
+                        <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px;">
+                            <span><i data-lucide="${tab.icon}" size="14"></i> ${tab.title}</span>
+                            <i data-lucide="chevron-down" size="14" style="cursor:pointer" onclick="activeTabIdx=${i};render()"></i>
+                        </div>
+                        ${activeTabIdx === i ? `
+                        <div class="icon-grid">
+                            <div class="icon-btn" onclick="addEl('Button')"><i data-lucide="mouse-pointer-2" size="14"></i></div>
+                            <div class="icon-btn" onclick="addEl('Toggle')"><i data-lucide="toggle-right" size="14"></i></div>
+                            <div class="icon-btn" onclick="addEl('Slider')"><i data-lucide="sliders" size="14"></i></div>
+                            <div class="icon-btn" onclick="addEl('Input')"><i data-lucide="type" size="14"></i></div>
+                        </div>` : ''}
+                    </div>
+                `;
+
+                if(activeTabIdx === i) {
+                    document.getElementById('preview-tab-name').innerText = tab.title;
+                    tab.elements.forEach((el, j) => {
+                        canvas.innerHTML += `
+                            <div class="element-row" onclick="openEdit(${j})">
+                                <div class="element-info">
+                                    <div class="element-title">${el.title}</div>
+                                    <div class="element-desc">${el.desc}</div>
+                                </div>
+                                <div style="position:absolute; right:20px; top:50%; transform:translateY(-50%); opacity:0.3; font-size:10px;">${el.type.toUpperCase()}</div>
+                            </div>
+                        `;
+                    });
+                }
+            });
+            lucide.createIcons();
+        }
+
+        function openEdit(idx) {
+            activeElIdx = idx;
+            const el = DATA.tabs[activeTabIdx].elements[idx];
+            document.getElementById('edit-modal').style.display = 'flex';
+            document.getElementById('edit-title').value = el.title;
+            document.getElementById('edit-code').value = el.code;
+            
+            let extra = "";
+            if(el.type === "Slider") {
+                extra = `<label class="card-label">Min - Max Value</label>
+                         <div style="display:flex; gap:10px;">
+                            <input type="number" id="v1" class="input-dark" value="${el.val1}">
+                            <input type="number" id="v2" class="input-dark" value="${el.val2}">
+                         </div>`;
+            } else if (el.type === "Dropdown" || el.type === "Toggle") {
+                extra = `<label class="card-label">Options / State</label>
+                         <input type="text" id="v1" class="input-dark" value="${el.val1}">`;
+            }
+            document.getElementById('extra-fields').innerHTML = extra;
+        }
+
+        function saveEdit() {
+            const el = DATA.tabs[activeTabIdx].elements[activeElIdx];
+            el.title = document.getElementById('edit-title').value;
+            el.code = document.getElementById('edit-code').value;
+            if(document.getElementById('v1')) el.val1 = document.getElementById('v1').value;
+            if(document.getElementById('v2')) el.val2 = document.getElementById('v2').value;
+            closeModals();
+            render();
+        }
+
+        function exportLua() {
+            DATA.scripts++;
+            document.getElementById('stat-scripts').innerText = DATA.scripts;
+            
+            let lua = `local WindUI = loadstring(game:HttpGet("https://tree-hub.vercel.app/api/library/windui"))()\n`;
+            lua += `local Window = WindUI:CreateWindow({ Title = "${document.getElementById('cfg-title').value}", Author = "Darkz" })\n\n`;
+            
+            DATA.tabs.forEach(t => {
+                lua += `local Tab = Window:Tab({ Title = "${t.title}", Icon = "${t.icon}" })\n\n`;
+                t.elements.forEach(e => {
+                    lua += `local ${e.type} = Tab:${e.type}({\n    Title = "${e.title}",\n    Callback = function(v) \n        ${e.code} \n    end\n})\n\n`;
+                });
+            });
+            navigator.clipboard.writeText(lua);
+            alert("WindUI Script Copied!");
+        }
+
+        function generateLS() {
+            const raw = document.getElementById('ls-raw').value;
+            document.getElementById('ls-output').value = `loadstring(game:HttpGet("${raw}"))()`;
+            DATA.ls++;
+            document.getElementById('stat-ls').innerText = DATA.ls;
+        }
+
+        function copyHelp(type) {
+            const scripts = {
+                afk: 'loadstring(game:HttpGet("https://raw.githubusercontent.com/Darkz/AntiAFK/main/script.lua"))()',
+                iy: 'loadstring(game:HttpGet("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"))()',
+                esp: '-- ESP Toggle Script Copied',
+                fly: '-- Fly Script Copied',
+                hop: 'game:GetService("TeleportService"):Teleport(game.PlaceId, game.JobId)'
+            };
+            navigator.clipboard.writeText(scripts[type]);
+            alert("Script copied to clipboard!");
+        }
+
+        function toggleHelp() { document.getElementById('help-overlay').style.display = 'flex'; }
+        function closeModals() { 
+            document.getElementById('edit-modal').style.display = 'none'; 
+            document.getElementById('help-overlay').style.display = 'none';
+        }
+        
+        lucide.createIcons();
+    </script>
+</body>
+                                                                                                       </html>
